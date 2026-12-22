@@ -9,7 +9,44 @@ on:
 permissions: {contents: read}
 concurrency: hex-nightly
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.compare.outputs.changed }}
+      sha: ${{ steps.compare.outputs.sha }}
+    steps:
+      - id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          code=$(gh api "repos/$GITHUB_REPOSITORY/contents/latest.json?ref=channel" -H 'Accept: application/vnd.github.raw' | jq -er '.versionCode')
+          notes=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/nightly-$code" --jq .body)
+          previous=${notes#Built from https://github.com/anomalyco/hex/commit/}
+          [[ "$previous" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          git init -q
+          git remote add upstream https://github.com/anomalyco/hex.git
+          git fetch --no-tags --depth=1 --filter=blob:none upstream dev "$previous"
+          current=$(git rev-parse refs/remotes/upstream/dev)
+          echo "sha=$current" >> "$GITHUB_OUTPUT"
+          paths=(
+            android/app android/gradle android/gradlew android/*.gradle.kts android/gradle.properties
+            android/play/policy android/buildSrc android/gradle.lockfile
+            ':(exclude)android/app/src/test' ':(exclude)android/app/src/androidTest'
+            ':(exclude)android/app/src/play' ':(exclude)android/app/src/release'
+            resources/audio/sounds/{classic,signature,click,soft,wood,analog,thock}/{start,stop,done,cancel,error}.wav
+          )
+          if git diff --quiet --no-renames "$previous" "$current" -- "${paths[@]}"; then
+            echo "No Android changes since Nightly $code. Skipping build." >> "$GITHUB_STEP_SUMMARY"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            status=$?
+            [[ $status == 1 ]] || exit "$status"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
   build:
+    needs: check
+    if: needs.check.outputs.changed == 'true'
     runs-on: ubuntu-latest
     outputs:
       sha: ${{ steps.source.outputs.sha }}
@@ -18,7 +55,7 @@ jobs:
         id: sourcecode
         with:
           repository: anomalyco/hex
-          ref: dev
+          ref: ${{ needs.check.outputs.sha }}
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
