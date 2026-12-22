@@ -1,1 +1,10 @@
-{}
+{
+  "versionCode": 6,
+  "versionName": "0.2.4-nightly.6",
+  "minSdk": 31,
+  "apk": {
+    "url": "https://github.com/dylan1020/hex-nightly/releases/download/nightly-6/Hex-Nightly.apk",
+    "size": 76809695,
+    "sha256": "baca648c2722a95200eb1f875acf0250b97f7fd0941e0cc06c7931261cc3d5ea"
+  }
+}
