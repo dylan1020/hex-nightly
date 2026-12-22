@@ -6,7 +6,7 @@ on:
   push:
     branches: [dev]
     paths: ['.github/workflows/nightly.yml']
-permissions: contents: read
+permissions: {contents: read}
 concurrency: hex-nightly
 jobs:
   build:
@@ -44,7 +44,7 @@ jobs:
   sign:
     needs: build
     runs-on: ubuntu-latest
-    permissions: contents: write
+    permissions: {contents: write}
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -68,7 +68,7 @@ jobs:
           tag=nightly-$GITHUB_RUN_NUMBER
           sha256sum "$apk" > "$apk.sha256"
           gh release create "$tag" "$apk" "$apk.sha256" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Hex Nightly $GITHUB_RUN_NUMBER" --notes "Built from https://github.com/anomalyco/hex/commit/$SHA"
-          version=$(cut -d"'" -f6 info | head -1)
+          version=$(cut -d"'" -f6 < <(head -1 info))
           jq -n --argjson versionCode "$GITHUB_RUN_NUMBER" --arg versionName "$version" --arg url "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$apk" --argjson size "$(stat -c%s "$apk")" --arg sha256 "$(cut -d' ' -f1 "$apk.sha256")" '{versionCode:$versionCode,versionName:$versionName,minSdk:31,apk:{url:$url,size:$size,sha256:$sha256}}' > latest.json
           api="repos/$GITHUB_REPOSITORY/contents/latest.json"
           old=$(gh api "$api?ref=channel" --jq .sha)
