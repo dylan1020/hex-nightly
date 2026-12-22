@@ -5,7 +5,7 @@ on:
     - cron: '27 8 * * *'
   push:
     branches: [dev]
-    paths: ['.github/workflows/nightly.yml']
+    paths: ['.github/workflows/nightly.yml', '.github/changelog*.cjs']
 permissions: {contents: read}
 concurrency: hex-nightly
 jobs:
@@ -20,6 +20,7 @@ jobs:
           path: tooling
           sparse-checkout: .github
           persist-credentials: false
+      - run: node tooling/.github/changelog.test.cjs
       - id: compare
         env:
           GH_TOKEN: ${{ github.token }}
