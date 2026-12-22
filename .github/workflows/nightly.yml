@@ -15,14 +15,23 @@ jobs:
       changed: ${{ steps.compare.outputs.changed }}
       sha: ${{ steps.compare.outputs.sha }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          path: tooling
+          sparse-checkout: .github
+          persist-credentials: false
       - id: compare
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          code=$(gh api "repos/$GITHUB_REPOSITORY/contents/latest.json?ref=channel" -H 'Accept: application/vnd.github.raw' | jq -er '.versionCode')
-          notes=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/nightly-$code" --jq .body)
-          previous=${notes#Built from https://github.com/anomalyco/hex/commit/}
+          channel=$(gh api "repos/$GITHUB_REPOSITORY/contents/latest.json?ref=channel" -H 'Accept: application/vnd.github.raw')
+          code=$(jq -er '.versionCode' <<< "$channel")
+          previous=$(jq -r '.source // empty' <<< "$channel")
+          # Nightly 6 predates the source field.
+          if [[ -z "$previous" ]]; then
+            previous=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/nightly-$code" --jq '.body | split("\n")[0] | split("/")[-1]' | tr -d '\r')
+          fi
           [[ "$previous" =~ ^[0-9a-f]{40}$ ]] || exit 1
           git init -q
           git remote add upstream https://github.com/anomalyco/hex.git
@@ -42,8 +51,20 @@ jobs:
           else
             status=$?
             [[ $status == 1 ]] || exit "$status"
+            git fetch --no-tags --unshallow --filter=blob:none upstream "$current" "$previous"
+            git log --no-renames --format='%H %s' "$previous..$current" -- "${paths[@]}" > commits.txt
+            node tooling/.github/changelog.cjs "$previous" "$current" "$code"
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
+      - uses: actions/upload-artifact@v4
+        if: steps.compare.outputs.changed == 'true'
+        with:
+          name: changelog
+          path: |
+            release.md
+            notes.json
+          retention-days: 1
+          if-no-files-found: error
   build:
     needs: check
     if: needs.check.outputs.changed == 'true'
@@ -93,6 +114,9 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: intermediate
+      - uses: actions/download-artifact@v4
+        with:
+          name: changelog
       - run: |
           tools="$ANDROID_HOME/build-tools/36.0.0"
           "$tools/aapt" dump badging app-preview.apk > info
@@ -111,9 +135,9 @@ jobs:
           apk=Hex-Nightly.apk
           tag=nightly-$GITHUB_RUN_NUMBER
           sha256sum "$apk" > "$apk.sha256"
-          gh release create "$tag" "$apk" "$apk.sha256" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Hex Nightly $GITHUB_RUN_NUMBER" --notes "Built from https://github.com/anomalyco/hex/commit/$SHA"
+          gh release create "$tag" "$apk" "$apk.sha256" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Hex Nightly $GITHUB_RUN_NUMBER" --notes-file release.md
           version=$(cut -d"'" -f6 < <(head -1 info))
-          jq -n --argjson versionCode "$GITHUB_RUN_NUMBER" --arg versionName "$version" --arg url "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$apk" --argjson size "$(stat -c%s "$apk")" --arg sha256 "$(cut -d' ' -f1 "$apk.sha256")" '{versionCode:$versionCode,versionName:$versionName,minSdk:31,apk:{url:$url,size:$size,sha256:$sha256}}' > latest.json
+          jq -n --slurpfile notes notes.json --arg source "$SHA" --argjson versionCode "$GITHUB_RUN_NUMBER" --arg versionName "$version" --arg url "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$apk" --argjson size "$(stat -c%s "$apk")" --arg sha256 "$(cut -d' ' -f1 "$apk.sha256")" '{source:$source,notes:$notes[0],versionCode:$versionCode,versionName:$versionName,minSdk:31,apk:{url:$url,size:$size,sha256:$sha256}}' > latest.json
           api="repos/$GITHUB_REPOSITORY/contents/latest.json"
           old=$(gh api "$api?ref=channel" --jq .sha)
           gh api -X PUT "$api" -f branch=channel -f message="$tag" -f sha="$old" -f content="$(base64 -w0 latest.json)"
