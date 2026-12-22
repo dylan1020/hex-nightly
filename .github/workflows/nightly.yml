@@ -1,0 +1,75 @@
+name: Hex Nightly
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '27 8 * * *'
+  push:
+    branches: [dev]
+    paths: ['.github/workflows/nightly.yml']
+permissions: contents: read
+concurrency: hex-nightly
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        id: sourcecode
+        with:
+          repository: anomalyco/hex
+          ref: dev
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - id: source
+        working-directory: android
+        run: |
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          sdkmanager 'ndk;27.2.12479018' 'cmake;3.22.1' 'platforms;android-36' 'build-tools;36.0.0'
+          sed -i 's/applicationIdSuffix = ".preview"/applicationIdSuffix = ".nightly"/;s/-preview\.\$previewBuild/-nightly.$previewBuild/' app/build.gradle.kts
+          find app/src/preview/res -name '*.xml' -exec sed -i 's/Hex Preview/Hex Nightly/g' {} +
+          keytool -genkeypair -alias temp -keystore "$RUNNER_TEMP/temp.p12" -storepass temporary -keyalg RSA -dname CN=temp
+          export HEX_ANDROID_PREVIEW_KEYSTORE_PROPERTIES="$RUNNER_TEMP/temp.properties"
+          printf 'storeFile=temp.p12\nstorePassword=temporary\nkeyAlias=temp\nkeyPassword=temporary\n' > "$HEX_ANDROID_PREVIEW_KEYSTORE_PROPERTIES"
+          bash gradlew --no-daemon --max-workers=3 :app:assemblePreview -PhexFeedbackKey= -PhexPreviewBuild="$GITHUB_RUN_NUMBER" -PhexPreviewChannel="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/channel/latest.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: intermediate
+          path: android/app/build/outputs/apk/preview/app-preview.apk
+          retention-days: 1
+          if-no-files-found: error
+  sign:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions: contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: intermediate
+      - run: |
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/aapt" dump badging app-preview.apk > info
+          grep -F "package: name='ly.anoma.hex.nightly' versionCode='$GITHUB_RUN_NUMBER'" info
+          grep -F "application-label:'Hex Nightly'" info
+          echo "$KEY" | base64 -d > "$RUNNER_TEMP/sign.p12"
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/sign.p12" --ks-pass env:PASS --out Hex-Nightly.apk app-preview.apk
+          "$tools/apksigner" verify --print-certs Hex-Nightly.apk | grep -i 991d902693eea5bcf063d919bc8148f8fd3051702cd7c4f8f7b43f9a19d2c674
+        env:
+          KEY: ${{ secrets.SIGN_KEY }}
+          PASS: ${{ secrets.SIGN_PASSWORD }}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.build.outputs.sha }}
+        run: |
+          apk=Hex-Nightly.apk
+          tag=nightly-$GITHUB_RUN_NUMBER
+          sha256sum "$apk" > "$apk.sha256"
+          gh release create "$tag" "$apk" "$apk.sha256" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Hex Nightly $GITHUB_RUN_NUMBER" --notes "Built from https://github.com/anomalyco/hex/commit/$SHA"
+          version=$(cut -d"'" -f6 info | head -1)
+          jq -n --argjson versionCode "$GITHUB_RUN_NUMBER" --arg versionName "$version" --arg url "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$apk" --argjson size "$(stat -c%s "$apk")" --arg sha256 "$(cut -d' ' -f1 "$apk.sha256")" '{versionCode:$versionCode,versionName:$versionName,minSdk:31,apk:{url:$url,size:$size,sha256:$sha256}}' > latest.json
+          api="repos/$GITHUB_REPOSITORY/contents/latest.json"
+          old=$(gh api "$api?ref=channel" --jq .sha)
+          gh api -X PUT "$api" -f branch=channel -f message="$tag" -f sha="$old" -f content="$(base64 -w0 latest.json)"
