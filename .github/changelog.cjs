@@ -13,7 +13,7 @@ const bullets = changes.map(({sha, title}) => {
 function describe(subject) {
   const title = subject.replace(/^(?:\w+\([^)]+\)|android(?: keyboard)?|feat|fix|perf):\s*/i, "")
     .replace(/(?:\s*\(#\d+\))+$/, "").trim();
-  const lab = title.match(/^Labs\s*›\s*(Keyboard\s*›\s*)?([^,()]+)/i);
+  const lab = title.match(/^Labs\s*›\s*(Keyboard\s*›\s*)?(.+)$/i);
   const language = title.match(/^add (.{1,36}?) (?:as an interface language|dictation|layout)(?: and the | and |$)/i);
   if (/^(?:chore|build|ci|refactor|test|docs)(?:\(|:)|^bump |^revert |^merge /i.test(subject)) return;
   if (language) {
@@ -32,9 +32,19 @@ function describe(subject) {
   if (/keyboard selection races.*dictation crashes/i.test(title)) return "Fixed keyboard selection and gesture problems. Dictation is less likely to crash.";
   if (/^fix .*crash|^prevent .*crash/i.test(title)) return "Fixed " + title.replace(/^(fix|prevent) /i, "") + ".";
   if (/Hold delay gets a Custom/i.test(title)) return "Set how long a press takes to register in Labs › Hold delay, from 100 to 700 ms.";
+  if (/emoji suggestions.*sob gives 😭.*smirk\/smirking → 😏/i.test(title))
+    return 'Type "sob" to see 😭 in suggestions, or "smirk" or "smirking" to see 😏.';
   if (lab) {
-    const option = lab[2].split(/ (?:gets|sets|lets|picks) /)[0].trim();
-    if (option.length < 65) return "In Labs" + (lab[1] ? " › Keyboard" : "") + ", look for “" + option + "”.";
+    const location = lab[1] ? "Labs › Keyboard" : "Labs";
+    const setting = lab[2].replace(/\s*\((?:off|on)\)$/i, "");
+    if (/^Silent keys mutes the key click$/i.test(setting))
+      return "Turn on Silent keys in Labs › Keyboard to mute key clicks.";
+    if (/^Clipboard keys puts Copy, Paste and Clipboard beside the Hex key$/i.test(setting))
+      return "Turn on Clipboard keys in Labs › Keyboard to put Copy, Paste and Clipboard next to the Hex key.";
+    const action = setting.match(/^(.{1,42}?) lets (?:you|users) (.{1,95})$/i);
+    if (action) return "Use " + action[1] + " in " + location + " to " + action[2].replace(/\.$/, "") + ".";
+    // An unfamiliar sentence may contain a list or a description, not a setting name.
+    return lab[1] ? "Updated keyboard settings in Labs." : "Updated experimental settings in Labs.";
   }
   if (/^(?:allow|let) (?:users|you) (?:to )?/i.test(title))
     return "You can now " + title.replace(/^(?:allow|let) (?:users|you) (?:to )?/i, "").replace(/\.$/, "") + ".";
