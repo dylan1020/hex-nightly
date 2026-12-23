@@ -1,10 +1,16 @@
 {
-  "versionCode": 6,
-  "versionName": "0.2.4-nightly.6",
+  "source": "2baf27306a740465bf9f664111dd1347b7c515d4",
+  "notes": [
+    "In Labs › Keyboard, look for “Silent keys mutes the key click”.",
+    "In Labs › Keyboard, look for “Clipboard keys puts Copy”.",
+    "Updated typing suggestions."
+  ],
+  "versionCode": 10,
+  "versionName": "0.2.4-nightly.10",
   "minSdk": 31,
   "apk": {
-    "url": "https://github.com/dylan1020/hex-nightly/releases/download/nightly-6/Hex-Nightly.apk",
-    "size": 76809695,
-    "sha256": "baca648c2722a95200eb1f875acf0250b97f7fd0941e0cc06c7931261cc3d5ea"
+    "url": "https://github.com/dylan1020/hex-nightly/releases/download/nightly-10/Hex-Nightly.apk",
+    "size": 76813847,
+    "sha256": "21078ef96b652acfa73744bbde374aece3e8e4b4e8180fcbef1cc1ee0ddd4103"
   }
 }
