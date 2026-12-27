@@ -1,16 +1,14 @@
 {
-  "source": "2baf27306a740465bf9f664111dd1347b7c515d4",
+  "source": "20a08069ed44bbea45819fa9cddf0e123f1e5b2d",
   "notes": [
-    "Type \"sob\" to see 😭 in suggestions, or \"smirk\" or \"smirking\" to see 😏.",
-    "Turn on Silent keys in Labs › Keyboard to mute key clicks.",
-    "Turn on Clipboard keys in Labs › Keyboard to put Copy, Paste and Clipboard next to the Hex key."
+    "You can now dictate in Ελληνικά and use the Greek keyboard."
   ],
-  "versionCode": 10,
-  "versionName": "0.2.4-nightly.10",
+  "versionCode": 16,
+  "versionName": "0.2.4-nightly.16",
   "minSdk": 31,
   "apk": {
-    "url": "https://github.com/dylan1020/hex-nightly/releases/download/nightly-10/Hex-Nightly-0.2.4-nightly.10.apk",
+    "url": "https://github.com/dylan1020/hex-nightly/releases/download/nightly-16/Hex-Nightly-0.2.4-nightly.16.apk",
     "size": 76813847,
-    "sha256": "21078ef96b652acfa73744bbde374aece3e8e4b4e8180fcbef1cc1ee0ddd4103"
+    "sha256": "73ac0388573c879458407a38a4d5940390fc85e9e7c29eb85877c4cf1b3c4f1b"
   }
 }
