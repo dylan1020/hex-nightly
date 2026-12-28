@@ -1,14 +1,15 @@
 {
-  "source": "20a08069ed44bbea45819fa9cddf0e123f1e5b2d",
+  "source": "02da46dba7b7e4ce07b0882f9e2329590b09a983",
   "notes": [
-    "You can now dictate in Ελληνικά and use the Greek keyboard."
+    "Updated keyboard settings in Labs.",
+    "Updated experimental settings in Labs."
   ],
-  "versionCode": 16,
-  "versionName": "0.2.4-nightly.16",
+  "versionCode": 17,
+  "versionName": "0.2.4-nightly.17",
   "minSdk": 31,
   "apk": {
-    "url": "https://github.com/dylan1020/hex-nightly/releases/download/nightly-16/Hex-Nightly-0.2.4-nightly.16.apk",
-    "size": 76813847,
-    "sha256": "73ac0388573c879458407a38a4d5940390fc85e9e7c29eb85877c4cf1b3c4f1b"
+    "url": "https://github.com/dylan1020/hex-nightly/releases/download/nightly-17/Hex-Nightly-0.2.4-nightly.17.apk",
+    "size": 76826135,
+    "sha256": "4df1e77d97c8397bca7935fc40d00576f751455dc3baeadd534aedcb881168e8"
   }
 }
