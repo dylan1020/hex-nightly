@@ -1,15 +1,14 @@
 {
-  "source": "02da46dba7b7e4ce07b0882f9e2329590b09a983",
+  "source": "b4f31020dd9687f3eba0c14819fd9fe9f368c336",
   "notes": [
-    "Updated keyboard settings in Labs.",
-    "Updated experimental settings in Labs."
+    "Updated keyboard settings in Labs."
   ],
-  "versionCode": 17,
-  "versionName": "0.2.4-nightly.17",
+  "versionCode": 20,
+  "versionName": "0.2.4-nightly.20",
   "minSdk": 31,
   "apk": {
-    "url": "https://github.com/dylan1020/hex-nightly/releases/download/nightly-17/Hex-Nightly-0.2.4-nightly.17.apk",
-    "size": 76826135,
-    "sha256": "4df1e77d97c8397bca7935fc40d00576f751455dc3baeadd534aedcb881168e8"
+    "url": "https://github.com/dylan1020/hex-nightly/releases/download/nightly-20/Hex-Nightly-0.2.4-nightly.20.apk",
+    "size": 76854807,
+    "sha256": "39ca9dda9358fb06ea1b6eca05515f61c99344c43d9af4057d1aba00e7020788"
   }
 }
