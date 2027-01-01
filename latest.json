@@ -1,14 +1,15 @@
 {
-  "source": "b4f31020dd9687f3eba0c14819fd9fe9f368c336",
+  "source": "e044d91b7b3fbcbe6e6fc40b272ed3ccdb7a2047",
   "notes": [
+    "Fixed a problem with dictation.",
     "Updated keyboard settings in Labs."
   ],
-  "versionCode": 20,
-  "versionName": "0.2.4-nightly.20",
+  "versionCode": 21,
+  "versionName": "0.2.4-nightly.21",
   "minSdk": 31,
   "apk": {
-    "url": "https://github.com/dylan1020/hex-nightly/releases/download/nightly-20/Hex-Nightly-0.2.4-nightly.20.apk",
-    "size": 76854807,
-    "sha256": "39ca9dda9358fb06ea1b6eca05515f61c99344c43d9af4057d1aba00e7020788"
+    "url": "https://github.com/dylan1020/hex-nightly/releases/download/nightly-21/Hex-Nightly-0.2.4-nightly.21.apk",
+    "size": 76858903,
+    "sha256": "d8890b1476dcf87070fd1633a11f3f9f57d029cc205d95a1ca0a75444011db14"
   }
 }
